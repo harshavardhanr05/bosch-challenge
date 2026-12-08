@@ -1,0 +1,231 @@
+# LogPulse runbook knowledge base (FR-D2-23). TEAM-AUTHORED, not generated: every action is something an operator of a
+# Blue Gene/L-class system would do by hand. The Recommendation Agent only RECOMMENDS; it never executes (UI-08).
+#
+# signature.keywords   words that appear in the incident's template names (matched as a token set: Jaccard)
+# signature.components BGL component field values the runbook applies to
+# alert_categories     BGL ground-truth alert categories this runbook addresses (used ONLY to score the matcher offline)
+# impact               what happens if nobody acts
+# risk_notes           what can go wrong when the action is taken
+runbooks:
+  - id: RB-01
+    issue: Correctable DDR memory errors rising on a node card
+    signature:
+      keywords: [ddr, error, errors, corrected, correctable, symbol, rank, total, steering, bit, redundant, suppressing, ce, interrupts]
+      components: [KERNEL]
+    alert_categories: [KERNBIT, KERNMC]
+    actions:
+      - Pull the corrected-error count per node for the last hour and find the node(s) driving it
+      - If one node exceeds the team limit (e.g. >100 CE/hour), confirm redundant bit steering is active on it
+      - Schedule a DIMM replacement for that node at the next maintenance window; mark it in the hardware ticket
+      - Keep the node in service but stop new long jobs from landing on its node card until replaced
+    expected_recovery: none needed now; risk falls once the DIMM is replaced
+    impact: correctable errors often precede an uncorrectable error that kills every job on the node card
+    risk_notes: draining too early wastes capacity; corrected errors alone are not an outage
+
+  - id: RB-02
+    issue: Torus network receiver / sender errors on a midplane
+    signature:
+      keywords: [torus, receiver, sender, pipe, error, errors, corrected, retransmission, link]
+      components: [KERNEL]
+    alert_categories: [KERNMC, LINKBLL, LINKPAP]
+    actions:
+      - Identify the midplane and the torus direction (x/y/z) from the evidence lines
+      - Run the link-card / cable diagnostics for that midplane from the service node
+      - If errors keep climbing, reseat or replace the suspect torus cable at the next job boundary
+      - Drain the node card at the cable end if uncorrected torus errors appear
+    expected_recovery: 30-60 min for a cable reseat including diagnostics
+    impact: torus errors slow MPI jobs and can turn into job-killing link failures
+    risk_notes: reseating a cable interrupts every job on both midplanes it connects
+
+  - id: RB-03
+    issue: Collective (tree) network resync / packet errors
+    signature:
+      keywords: [tree, receiver, resync, resynchronization, events, event, network, packet, receive, error, sending]
+      components: [KERNEL]
+    alert_categories: [KERNMC, KERNSOCK]
+    actions:
+      - Check whether resyncs are on one node card or spread over the midplane
+      - Run tree network diagnostics for the affected block
+      - Reboot the block at the next job boundary if resync events keep repeating
+      - Open a hardware ticket for the node card if a single card dominates
+    expected_recovery: 15-30 min for a block reboot
+    impact: tree errors break collective operations and I/O forwarding, so jobs hang
+    risk_notes: a block reboot kills the running job on that block
+
+  - id: RB-04
+    issue: I/O daemon (ciod) socket read errors and timeouts
+    signature:
+      keywords: [ciostream, cio, ciod, socket, read, timeout, error, after, stream]
+      components: [APP]
+    alert_categories: [APPREAD, APPTO, APPSEV, APPOUT, APPCHILD]
+    actions:
+      - Restart the ciod control service on the affected I/O node(s)
+      - Check the I/O node's functional-network link and the file server it talks to
+      - Clear the failed jobs from the queue and resubmit them once ciod is healthy
+      - If several I/O nodes fail together, check the shared file server first (see RB-07)
+    expected_recovery: 5-10 min for a ciod restart, then job resubmission
+    impact: jobs on the affected I/O node lose stdout/stdin and fail at launch or exit
+    risk_notes: restarting ciod kills jobs still attached to that I/O node
+
+  - id: RB-05
+    issue: Machine check / cache parity error on a compute node
+    signature:
+      keywords: [machine, check, imprecise, parity, cache, icache, dcache, d, l2, l3, prefetch, hex, register, dump, capture, address, instruction, fetch, interrupt]
+      components: [KERNEL]
+    alert_categories: [KERNMC, KERNDTLB, KERNTLBE, KERNMICRO, KERNEXT]
+    actions:
+      - Find the node raising the machine check in the evidence lines
+      - Drain the node card holding that node so the scheduler stops placing jobs there
+      - Run the node-card hardware diagnostics (memory and cache tests)
+      - Replace the node card if diagnostics fail; return it to service if they pass
+    expected_recovery: 1-2 hours for diagnostics and, if needed, a card swap
+    impact: an uncorrected machine check kills the job and can repeat on the next job placed there
+    risk_notes: draining a node card removes 32 nodes of capacity until it is back
+
+  - id: RB-06
+    issue: Compute node kernel panic or runtime kernel termination
+    signature:
+      keywords: [kernel, panic, termination, terminated, rts, bad, header, program, interrupt, core, files, generated, signal, received, details]
+      components: [KERNEL, APP]
+    alert_categories: [KERNRTSP, KERNTERM, KERNPAN, KERNSERV, APPSEV]
+    actions:
+      - Collect the core files and the kernel termination lines for the job
+      - Check whether the same nodes panicked before (hardware) or only this job's nodes (software)
+      - Reboot the affected block and clear the job from the queue
+      - Resubmit the job; if it fails again on the same nodes, drain the node card (RB-05)
+    expected_recovery: 15-30 min block reboot plus resubmission
+    impact: every job on the block dies; repeats waste machine hours
+    risk_notes: resubmitting onto the same faulty hardware repeats the failure
+
+  - id: RB-07
+    issue: Lustre / NFS file system mount failure on I/O nodes
+    signature:
+      keywords: [lustre, mount, failed, failure, nfs, file, system, ost, mds]
+      components: [KERNEL, APP]
+    alert_categories: [KERNMNTF, KERNRTSA, KERNSTOR, APPUNAV]
+    actions:
+      - Check the Lustre metadata and object servers (MDS/OSS) are up and reachable from the I/O nodes
+      - Hold the job queue so new jobs do not start and fail at mount time
+      - Remount the file system on the affected I/O nodes once the servers answer
+      - Release the queue and resubmit jobs that failed during the outage
+    expected_recovery: 10-30 min once the storage side is healthy
+    impact: every job needing /home or scratch fails at launch; many I/O nodes fail together
+    risk_notes: remounting while the server is still unhealthy causes a second wave of failures
+
+  - id: RB-08
+    issue: Job launch failure (program image missing, permission denied, too large, invalid)
+    signature:
+      keywords: [program, image, load, missing, permission, denied, too, large, invalid, cnk, login, failure, failed, file]
+      components: [APP]
+    alert_categories: [APPALLOC, APPRES, APPUNAV, APPBUSY, APPCHILD]
+    actions:
+      - Read the failing job's executable path and owner from the evidence lines
+      - Tell the job owner to fix the path, permissions or image size (this is a user error, not hardware)
+      - Clear the failed job from the queue so it does not retry in a loop
+      - No hardware action needed unless failures spread to other users' jobs
+    expected_recovery: as soon as the user resubmits a fixed job
+    impact: low for the machine; the user's job does not run
+    risk_notes: draining hardware for a user error wastes capacity
+
+  - id: RB-09
+    issue: Node card not functional / VPD or assembly information problems
+    signature:
+      keywords: [node, card, not, functional, vpd, mismatch, missing, assembly, info, status, report, power, module, found, discovery]
+      components: [DISCOVERY, HARDWARE, MONITOR]
+    alert_categories: [MONILL, MONNULL, MONPOW, MASABNORM]
+    actions:
+      - Confirm which node card the discovery/monitor service flags
+      - Drain the node card so the scheduler stops using it
+      - Run the PrepareForService flow, reseat the card and re-run discovery
+      - Replace the card if it still reports not functional
+    expected_recovery: 30-90 min including service action
+    impact: blocks containing the card cannot boot; capacity is lost
+    risk_notes: PrepareForService powers down the card; check no job is still on it
+
+  - id: RB-10
+    issue: Link card over temperature or power problems
+    signature:
+      keywords: [link, card, linkcard, temperature, over, limit, power, module, inaccessible, pgood, error]
+      components: [LINKCARD, HARDWARE, MONITOR]
+    alert_categories: [LINKIAP, LINKDISC, LINKPAP, MONPOW]
+    actions:
+      - Check the rack's cooling (fan status, inlet temperature) and the link card power module
+      - If temperature keeps rising, drain the midplane before the hardware shuts itself down
+      - Service or replace the link card / power module
+      - Re-run link diagnostics before returning the midplane to service
+    expected_recovery: 1-2 hours for hardware service
+    impact: an overheated link card drops torus links for the whole midplane
+    risk_notes: waiting for a thermal shutdown kills all jobs on the midplane at once
+
+  - id: RB-11
+    issue: Control service mailbox / iDo communication failure
+    signature:
+      keywords: [mailbox, monitor, socket, closed, servicemailboxes, lib, ido, error, bglerr, pkt, timeou, initialization, communication]
+      components: [MONITOR, MMCS, HARDWARE]
+    alert_categories: [MONILL, MMCS, MASABNORM]
+    actions:
+      - Restart the mailbox monitor / MMCS control service for the affected rack
+      - Check the service (control) network between the service node and the rack
+      - Verify the rack's iDo chips answer after the restart
+      - Escalate to hardware if the iDo errors continue after the restart
+    expected_recovery: 5-15 min for a control-service restart
+    impact: operators lose monitoring and control of the rack; failures go unseen
+    risk_notes: restarting MMCS can interrupt block boots in progress
+
+  - id: RB-12
+    issue: BGLMaster / control system restart or abnormal exit
+    signature:
+      keywords: [bglmaster, mmcs, db, server, started, start, event, shutdown, completed, preparefor, service, abnormal, exit]
+      components: [BGLMASTER, MMCS]
+    alert_categories: [MASABNORM, MASNORM, MMCS]
+    actions:
+      - Check whether the restart was planned (maintenance) or abnormal
+      - If abnormal, restart BGLMaster and its child services in order (db server, mmcs, ciodb)
+      - Confirm the job scheduler reconnects and blocks report their true state
+      - Clear and resubmit jobs that were lost while the control system was down
+    expected_recovery: 10-20 min for an ordered control-system restart
+    impact: no new jobs start while the control system is down
+    risk_notes: a wrong restart order leaves blocks in an unknown state
+
+  - id: RB-13
+    issue: I/O node lost its ethernet link
+    signature:
+      keywords: ["no", ethernet, link, network, eth, io, node]
+      components: [KERNEL, HARDWARE]
+    alert_categories: [KERNNOETH, KERNSOCK]
+    actions:
+      - Identify the I/O node and its switch port from the evidence lines
+      - Check the switch port and the cable; bounce the port once
+      - Reboot the I/O node's block if the link does not come back
+      - Resubmit jobs that lost I/O during the outage
+    expected_recovery: 5-20 min
+    impact: all compute nodes behind the I/O node lose file and network access
+    risk_notes: bouncing a shared switch port affects other I/O nodes on it
+
+  - id: RB-14
+    issue: Job kill timeout / stuck jobs holding a block
+    signature:
+      keywords: [job, kill, timeout, stuck, block, free, failed]
+      components: [MMCS, APP]
+    alert_categories: [APPTO, APPBUSY, MMCS]
+    actions:
+      - List jobs that did not exit after the kill signal
+      - Force-free the block from the control system
+      - Clear the queue entries for the stuck jobs and resubmit them
+      - If the same block sticks again, reboot it and check its I/O node (RB-04)
+    expected_recovery: 5-15 min
+    impact: stuck jobs hold the block, so the queue backs up
+    risk_notes: force-freeing a block discards any job output not yet written
+
+# Used when no runbook matches well enough: the incident is NOVEL (FR-D2-26). Generic triage, never a guess.
+generic:
+  id: RB-GENERIC
+  issue: Unrecognised incident pattern
+  actions:
+    - Open the evidence lines and the timeline; note the earliest component and rack involved
+    - Check whether the same template appeared before (search_templates) and what happened then
+    - Watch the affected rack for 15 minutes; escalate to the on-call engineer if severity stays high
+    - Write a new runbook entry once the cause is known
+  expected_recovery: unknown
+  impact: unknown; treat as at least medium until triaged
+  risk_notes: do not take disruptive action without a confirmed cause

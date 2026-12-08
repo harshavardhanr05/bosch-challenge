@@ -1,0 +1,58 @@
+{
+ "format_name": "Cray_RAS_extended_log_v4",
+ "regex": "^(?:-\\s*)?(?:(?P<source>\\S+)\\s+)?(?P<epoch>\\d{10})\\s+(?P<date>\\d{4}\\.\\d{2}\\.\\d{2})\\s+(?P<node>\\S+)\\s+(?P<timestamp>\\d{4}-\\d{2}-\\d{2}-\\d{2}\\.\\d{2}\\.\\d{2}\\.\\d{6})\\s+(?P<node2>\\S+)\\s+(?:RAS\\s+)?(?:NULL\\s+)?(?P<component>\\S+)\\s+(?P<level>[A-Z]+)(?:\\s+(?P<message>.*))?\\s*$",
+ "roles": {
+  "epoch": "epoch",
+  "date": "other",
+  "node": "node",
+  "node2": "other",
+  "timestamp": "timestamp",
+  "component": "component",
+  "level": "level",
+  "source": "source",
+  "message": "message"
+ },
+ "timestamp_format": "%Y-%m-%d-%H.%M.%S.%f",
+ "level_map": {
+  "INFO": "INFO",
+  "WARNING": "WARNING",
+  "ERROR": "ERROR",
+  "FATAL": "FATAL",
+  "SEVERE": "WARNING"
+ },
+ "masking": [
+  {
+   "pattern": "\\b0x[0-9a-fA-F]+\\b",
+   "repl": "<HEX>"
+  },
+  {
+   "pattern": "\\b[0-9a-fA-F]{8,}\\b",
+   "repl": "<HEX>"
+  },
+  {
+   "pattern": "\\b(?:[0-9A-F]{2}:){5}[0-9A-F]{2}\\b",
+   "repl": "<MAC>"
+  },
+  {
+   "pattern": "\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b",
+   "repl": "<IP>"
+  },
+  {
+   "pattern": "\\b\\d+\\b",
+   "repl": "<NUM>"
+  },
+  {
+   "pattern": "/[^\\s]*",
+   "repl": "<PATH>"
+  }
+ ],
+ "notes": "Looks like a Cray RAS log with optional leading source token, possible NULL placeholder, and occasional SEVERE level entries.",
+ "verified": {
+  "ok": true,
+  "match_rate": 1.0,
+  "ts_rate": 1.0,
+  "error": null,
+  "failing": null
+ },
+ "fingerprint": "1e0c98af31d72020"
+}

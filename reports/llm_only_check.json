@@ -1,0 +1,27 @@
+{
+ "n_windows": 100,
+ "answered_by_llm": 100,
+ "positives": 50,
+ "split": "test_dev (balanced sample)",
+ "llm": {
+  "roc_auc": 0.593,
+  "pr_auc": 0.572,
+  "precision_top_half": 0.577,
+  "recall_top_half": 0.6
+ },
+ "prediction_agent": {
+  "roc_auc": 0.611,
+  "pr_auc": 0.613,
+  "precision_top_half": 0.58,
+  "recall_top_half": 0.58
+ },
+ "budget": {
+  "provider": "cerebras",
+  "model": "gpt-oss-120b",
+  "new_calls": 0,
+  "cap": 7,
+  "cached_hits": 5,
+  "failed": 0
+ },
+ "note": "Balanced 50/50 sample, so PR-AUC base rate is 0.5 here (not the real 8%). Same windows for both."
+}

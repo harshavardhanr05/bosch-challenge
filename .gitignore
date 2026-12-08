@@ -1,0 +1,8 @@
+# raw and processed data are never committed (NFR-15)
+data/
+runs/
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

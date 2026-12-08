@@ -1,0 +1,49 @@
+{
+ "format_name": "openstack_nova_log",
+ "regex": "^(?P<filename>\\S+)\\s+(?P<timestamp>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d+)\\s+(?P<pid>\\d+)\\s+(?P<level>\\w+)\\s+(?P<component>\\S+)\\s+\\[(?:req-(?P<request_id>[0-9a-f-]+)[^\\]]*|-)\\]\\s*(?:\\[(?:instance:\\s*(?P<instance>[0-9a-f-]+))\\]\\s*)?(?P<message>.*)$",
+ "roles": {
+  "filename": "other",
+  "timestamp": "timestamp",
+  "pid": "pid",
+  "level": "level",
+  "component": "component",
+  "request_id": "request_id",
+  "instance": "other",
+  "message": "message"
+ },
+ "timestamp_format": "%Y-%m-%d %H:%M:%S.%f",
+ "level_map": {
+  "INFO": "INFO"
+ },
+ "masking": [
+  {
+   "pattern": "\\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\b",
+   "repl": "<UUID>"
+  },
+  {
+   "pattern": "\\b[0-9a-f]{32}\\b",
+   "repl": "<HEXID>"
+  },
+  {
+   "pattern": "\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b",
+   "repl": "<IP>"
+  },
+  {
+   "pattern": "(/[^\\s]+)+",
+   "repl": "<PATH>"
+  },
+  {
+   "pattern": "\\b\\d+\\b",
+   "repl": "<NUM>"
+  }
+ ],
+ "notes": "These logs appear to be OpenStack Nova component logs.",
+ "verified": {
+  "ok": true,
+  "match_rate": 1.0,
+  "ts_rate": 1.0,
+  "error": null,
+  "failing": null
+ },
+ "fingerprint": "c08955cefa49fd95"
+}

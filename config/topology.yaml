@@ -1,0 +1,17 @@
+# TEAM-AUTHORED topology and dependencies for the Blue Gene/L components (FR-D2-02, FR-D2-31).
+# This is our reading of the BGL architecture for the demo, not an official IBM document. Shown next to the data-derived lead-lag edges.
+hierarchy: [rack, midplane, nodecard, node]
+absent_fields:
+  environment: "not present in BGL (single production system, no environment field)"
+  version: "not present in BGL (no software or firmware version field)"
+components:
+  KERNEL:    {role: "Compute-node kernel (CNK): memory, caches, TLB, interrupts, torus", depends_on: [MMCS, HARDWARE]}
+  APP:       {role: "Job launch and I/O daemon (ciod) on I/O nodes", depends_on: [KERNEL, MMCS, DISCOVERY]}
+  MMCS:      {role: "Midplane Management Control System: boots blocks, runs jobs, control DB", depends_on: [BGLMASTER, HARDWARE]}
+  BGLMASTER: {role: "Master daemon that starts and restarts the control services (ciodb, mmcs_db_server, idoproxy)", depends_on: []}
+  DISCOVERY: {role: "Hardware discovery: node cards, service cards, link cards", depends_on: [HARDWARE]}
+  HARDWARE:  {role: "Service actions, power modules, link cards, environment", depends_on: [MONITOR]}
+  MONITOR:   {role: "Environment monitors: temperatures, fans, power", depends_on: []}
+  LINKCARD:  {role: "Torus / tree link cards between midplanes", depends_on: [HARDWARE]}
+  CMCS:      {role: "Core management and control (CMCS)", depends_on: [MMCS]}
+  SERV_NET:  {role: "Service network", depends_on: []}

@@ -1,0 +1,25 @@
+# Day 1 (pinned from the working environment, Python 3.11)
+polars==2.2.0
+duckdb==2.0.1
+pyarrow==26.0.1
+pandas==3.1.2
+numpy==2.4.6
+drain3==0.9.11
+scikit-learn==1.9.1
+scipy==1.17.1
+pydantic==2.14.4
+PyYAML==6.0.4
+streamlit==1.68.0
+plotly==7.2.0
+matplotlib==3.11.2
+psutil==7.2.2
+pytest==9.2.0
+# Day 2 (pinned from the working environment)
+lightgbm==4.7.0
+shap==0.51.0
+statsmodels==0.15.0
+networkx==3.6.1
+langgraph==1.2.25
+fastapi==0.165.2
+uvicorn==0.55.0
+httpx==0.29.0

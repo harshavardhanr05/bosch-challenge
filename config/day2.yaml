@@ -1,0 +1,56 @@
+# LogPulse Day 2 configuration. Kept apart from config/bgl.yaml so the Day 1 config hash (and every Day 1 output) stays valid.
+alarm_rule: adaptive                # default alarm rule for Day 2 inputs: adaptive threshold (eval_improved.json); "fixed" = Day 1 frozen cut
+
+holdout:
+  share_of_test: 0.20               # last 20% of the test split's non-gap windows: never looked at by any Day 2 choice, evaluated once
+  note: >-
+    The Day 1 test split was evaluated several times while comparing alarm rules. Day 2 therefore reports
+    test_dev (the first 80% of test, already seen) separately from holdout (the last 20%), and every Day 2 choice is made on validation.
+
+correlate:
+  max_gap_windows: 2                # two anomalies join an incident when <= 2 windows (10 min) apart and they share a midplane / rack
+  leadlag_max_lag: 12               # +-12 windows
+  leadlag_min_corr: 0.4
+  leadlag_alpha: 0.05               # BH-adjusted
+  leadlag_max_entities: 8           # per incident, the most anomalous entities
+  timeline_max: 50
+  top_k_root_causes: 3
+
+predict:
+  horizon_minutes: 30
+  lookback_windows: 12              # 60 minutes
+  n_templates: 12                   # most precursor-like templates (train lift), minus leaky_templates.json
+  precision_target_high: 0.50       # High tier: lowest calibrated prob with validation precision >= this; Medium: half of it
+  tier_max_share:                   # alarm budget: most validation rows a tier may flag (stops a weak scope flooding the operator)
+    global: {high: 0.01, medium: 0.06}
+    rack: {high: 0.0005, medium: 0.003}
+  scopes: [global, rack]
+  seed: 42
+  families:                         # failure families for the specialist predictors: regex on the onset's alert categories (labels only)
+    filesystem: '^KERN(MNT|RTSA)'                 # Lustre mount failures
+    kernel: '^KERN(?!MNT|RTSA)'                   # machine checks, runtime panics, terminations, TLB, sockets
+    application: '^APP'                           # job launch / ciod
+    control_hardware: '^(MAS|LINK|MON|MMCS)'      # BGLMaster, link cards, monitors, control system
+  pattern_table:                    # FR-D2-32: dominant SHAP feature -> slide risk pattern
+    error spike: [n_error, error_rate, n_warning, max_fused, n_anom]
+    resource saturation (proxy): [n_corrected, n_distinct_nodes, n_lines, top_template_share]
+    increasing latency (proxy): [n_retry_timeout]
+    restart / control-plane churn: [n_restart, tpl, inc_]
+
+recommend:
+  top_k: 3
+  min_match: 0.12                   # below this the incident is "novel": generic triage plan
+  w_rule: 0.6                       # match score = w_rule * jaccard + (1 - w_rule) * vector cosine
+
+advisor:
+  max_steps: 6
+  max_tool_chars: 6000
+
+replay:
+  sim_hour_seconds: 60              # 1 simulated hour per 60 real seconds
+
+llm:                                # free-tier guard: every call is cached; these caps stop a run from spending more
+  max_calls_per_run: 40
+  incident_titles: 24               # incidents titled by the LLM (batched 12 per call)
+  recommendation_plans: 12          # incidents whose action plan is written by the LLM (one call each, cached)
+  llm_only_check_windows: 100       # SRS 9.4 LLM-only check (batched 20 per call)

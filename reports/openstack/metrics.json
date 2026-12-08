@@ -1,0 +1,321 @@
+{
+ "profile": {
+  "lines": 207820,
+  "unparsed": 0,
+  "templates": 53,
+  "by_split": {
+   "test": 18434,
+   "train": 52312,
+   "val": 137074
+  },
+  "levels": {
+   "INFO": 204506,
+   "WARNING": 3118,
+   "ERROR": 194,
+   "CRITICAL": 2
+  },
+  "services": {
+   "nova-compute": 104086,
+   "nova-api": 102868,
+   "nova-scheduler": 866
+  },
+  "time_range": {
+   "test": [
+    "2017-05-14 19:39:01.445000",
+    "2017-05-14 21:56:25.531000"
+   ],
+   "train": [
+    "2017-05-16 00:00:00.008000",
+    "2017-05-16 06:25:02.870000"
+   ],
+   "val": [
+    "2017-05-16 15:15:54.960000",
+    "2017-05-17 12:02:35.320000"
+   ]
+  },
+  "api_requests": 98733,
+  "api_resp_time_median_s": 0.259578
+ },
+ "evaluation": {
+  "n_sessions": {
+   "train": 557,
+   "val": 1315,
+   "test": 198
+  },
+  "n_anomalous_test": 4,
+  "labelled_ids_found_in_test": 4,
+  "session_detection": {
+   "LogPulse (final rule)": {
+    "tp": 4,
+    "fp": 2,
+    "fn": 0,
+    "tn": 192,
+    "precision": 0.6666666666666666,
+    "recall": 1.0,
+    "f1": 0.8,
+    "fpr": 0.010309278350515464,
+    "roc_auc": 0.9993556701030928,
+    "pr_auc": 0.95,
+    "val_false_alarm_rate": 0.012167300380228136
+   },
+   "fused score only": {
+    "tp": 4,
+    "fp": 2,
+    "fn": 0,
+    "tn": 192,
+    "precision": 0.6666666666666666,
+    "recall": 1.0,
+    "f1": 0.8,
+    "fpr": 0.010309278350515464,
+    "roc_auc": 0.9993556701030928,
+    "pr_auc": 0.95,
+    "val_false_alarm_rate": 0.01064638783269962
+   },
+   "timing alone": {
+    "tp": 4,
+    "fp": 1,
+    "fn": 0,
+    "tn": 193,
+    "precision": 0.8,
+    "recall": 1.0,
+    "f1": 0.888888888888889,
+    "fpr": 0.005154639175257732,
+    "roc_auc": 1.0,
+    "pr_auc": 1.0,
+    "val_false_alarm_rate": 0.009125475285171103
+   },
+   "sequence alone": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 4,
+    "tn": 194,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "fpr": 0.0,
+    "roc_auc": 0.4819587628865979,
+    "pr_auc": 0.021052631578947368,
+    "val_false_alarm_rate": 0.0
+   },
+   "isolation forest alone": {
+    "tp": 2,
+    "fp": 2,
+    "fn": 2,
+    "tn": 192,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "fpr": 0.010309278350515464,
+    "roc_auc": 0.9858247422680412,
+    "pr_auc": 0.4583333333333333,
+    "val_false_alarm_rate": 0.01064638783269962
+   },
+   "baseline: any WARNING/ERROR line": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 4,
+    "tn": 194,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "fpr": 0.0,
+    "val_false_alarm_rate": 0.0
+   }
+  },
+  "early_warning": {
+   "tp": 4,
+   "fp": 1,
+   "fn": 0,
+   "tn": 193,
+   "precision": 0.8,
+   "recall": 1.0,
+   "f1": 0.888888888888889,
+   "fpr": 0.005154639175257732,
+   "val_false_alarm_rate": 0.0045627376425855515,
+   "lead_to_spawn_s": [
+    26.5,
+    14.2,
+    35.4,
+    16.0
+   ],
+   "lead_to_end_s": [
+    49.3,
+    36.9,
+    58.5,
+    38.4
+   ],
+   "median_lead_to_spawn_s": 21.2395,
+   "median_lead_to_end_s": 43.844
+  },
+  "window_spikes": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 7,
+   "tn": 131,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "fpr": 0.0,
+   "spike_windows_per_hour_val": 0.5769230769230769,
+   "spike_windows_per_hour_test": 0.0,
+   "positive_windows": 7
+  }
+ },
+ "model": {
+  "baseline": {
+   "d_claim_image": {
+    "median": 0.624,
+    "scale": 0.1,
+    "p99": 0.8571500000000003,
+    "max": 1.021
+   },
+   "d_image_started": {
+    "median": 13.074,
+    "scale": 0.6537000000000001,
+    "p99": 14.597780000000006,
+    "max": 15.298
+   },
+   "d_started_spawned": {
+    "median": 6.6605,
+    "scale": 0.6382593000000004,
+    "p99": 7.712250000000001,
+    "max": 7.857
+   },
+   "d_terminate_destroyed": {
+    "median": 0.216,
+    "scale": 0.1,
+    "p99": 0.23050000000000045,
+    "max": 0.415
+   },
+   "d_destroyed_deleted": {
+    "median": 0.687,
+    "scale": 0.1,
+    "p99": 0.73,
+    "max": 0.748
+   },
+   "took_spawn": {
+    "median": 19.73,
+    "scale": 0.9865,
+    "p99": 21.438000000000002,
+    "max": 22.15
+   },
+   "took_build": {
+    "median": 20.545,
+    "scale": 1.0272500000000002,
+    "p99": 22.28,
+    "max": 22.91
+   },
+   "took_destroy": {
+    "median": 1.02,
+    "scale": 0.1,
+    "p99": 1.13,
+    "max": 1.21
+   },
+   "took_deallocate": {
+    "median": 0.47,
+    "scale": 0.1,
+    "p99": 0.6345000000000005,
+    "max": 0.87
+   }
+  },
+  "thresholds": {
+   "timing": 3.5,
+   "seq": 2.0,
+   "iforest": 0.5542524578476336,
+   "fused": 0.9776900059844403
+  },
+  "topk": {
+   "3": [
+    3,
+    5,
+    10
+   ],
+   "5": [
+    2,
+    3,
+    12
+   ],
+   "10": [
+    11,
+    14
+   ],
+   "11": [
+    5,
+    12,
+    16
+   ],
+   "12": [
+    2,
+    3,
+    5
+   ],
+   "2": [
+    2,
+    3,
+    10
+   ],
+   "14": [
+    15
+   ],
+   "15": [
+    11
+   ],
+   "16": [
+    3,
+    5
+   ],
+   "21": [
+    22
+   ],
+   "22": [
+    22,
+    23
+   ],
+   "23": [
+    24
+   ],
+   "24": [
+    2,
+    23
+   ]
+  },
+  "early_warning": {
+   "limits_s": {
+    "claim->claimed": 0.166,
+    "claimed->image": 0.987,
+    "image->started": 15.298,
+    "started->spawned": 7.857
+   },
+   "train_max_s": {
+    "claim->claimed": 0.166,
+    "claimed->image": 0.987,
+    "image->started": 15.298,
+    "started->spawned": 7.857
+   },
+   "multiplier": 1.0
+  },
+  "window_baseline": {
+   "n_lines": {
+    "median": 135.0,
+    "scale": 13.5
+   },
+   "n_error": {
+    "median": 0.0,
+    "scale": 0.5
+   },
+   "n_warning": {
+    "median": 2.0,
+    "scale": 1.4826
+   },
+   "api_p95_s": {
+    "median": 0.3688563449999999,
+    "scale": 0.03688563449999999
+   },
+   "n_5xx": {
+    "median": 0.0,
+    "scale": 0.5
+   }
+  }
+ },
+ "runtime_s": 51.3
+}

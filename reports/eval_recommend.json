@@ -1,0 +1,63 @@
+{
+ "n_incidents": 622,
+ "novel": 7,
+ "llm_plans": 11,
+ "p_real": {
+  "method": "mean z-score of log_n_anomalies, n_racks, n_components, has_edges; Platt on train+val",
+  "train": {
+   "n": 147,
+   "base_rate": 0.823,
+   "roc_auc": 0.551,
+   "brier": 0.147
+  },
+  "val": {
+   "n": 36,
+   "base_rate": 0.667,
+   "roc_auc": 0.792,
+   "brier": 0.214
+  },
+  "test_dev": {
+   "n": 399,
+   "base_rate": 0.742,
+   "roc_auc": 0.763,
+   "brier": 0.178
+  },
+  "holdout": {
+   "n": 39,
+   "base_rate": 0.154,
+   "roc_auc": 0.732,
+   "brier": 0.444
+  }
+ },
+ "llm": {
+  "provider": "cerebras",
+  "model": "gpt-oss-120b",
+  "new_calls": 0,
+  "cap": 40,
+  "cached_hits": 3,
+  "failed": 0
+ },
+ "matcher_vs_alert_category": {
+  "train": {
+   "real_incidents": 121,
+   "top1": 0.744,
+   "top3": 0.835
+  },
+  "val": {
+   "real_incidents": 24,
+   "top1": 0.792,
+   "top3": 0.917
+  },
+  "test_dev": {
+   "real_incidents": 296,
+   "top1": 0.878,
+   "top3": 0.943
+  },
+  "holdout": {
+   "real_incidents": 6,
+   "top1": 0.833,
+   "top3": 0.833
+  }
+ },
+ "runtime_s": 1.0
+}

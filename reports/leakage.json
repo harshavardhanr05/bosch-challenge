@@ -1,0 +1,6 @@
+{
+ "honest": 0.08595218800366108,
+ "leaky_templates_included": 0.08310062869765983,
+ "base_rate_val": 0.04580152671755725,
+ "explanation": "The leaky templates are FATAL messages that are part of the alert burst itself (high precursor lift because they ARE the failure). Any jump with them included is not predictive skill; the honest model excludes them."
+}

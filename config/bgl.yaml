@@ -1,0 +1,75 @@
+# LogPulse-BGL configuration. Every parameter of the pipeline lives here (SRS 2.1 rule 2).
+# Any change gives a new config_hash, and the runner recomputes the affected steps.
+dataset:
+  name: bgl
+  raw_path: data/BGL.log
+  limit_lines: null              # set e.g. 500000 for a quick dev run (SRS 14.1)
+paths:
+  processed: data/processed
+  reports: reports
+  figures: reports/figures
+  runs: runs
+parse:
+  error_levels: [ERROR, SEVERE, FATAL, FAILURE]
+  fatal_levels: [FATAL, FAILURE]
+  warning_levels: [WARNING]
+  keyword_rules:                 # checked against the real templates on Day 1 (see reports/keyword_flags.md)
+    # Rules below were checked against the real BGL templates (reports/keyword_flags.md):
+    #  - "(?<!un)" keeps "uncorrectable" out; "(?<!instance of a )" drops the periodic rbs-handler statistics line
+    #    ("... maximum time for a single instance of a correctable ddr."), 135k lines that are a counter, not an error.
+    corrected_err: '(?<!un)(?<!instance of a )(corrected|correctable)'
+    #  - "(?<!shutdown-)" drops the "--shutdown-timeout 30" option inside the mmcs_db_server start-up message.
+    retry_timeout: '(?<!shutdown-)timeout|timed out|\bretry|\bretries|\bretrying'
+    #  - FR-D1-28 restart events: service restarts, card shutdowns for service actions, daemon start-ups.
+    restart: 'restart|reboot|booting|shutting down|shutdown complete|has been started|^starting\b'
+proxies:                         # FR-D1-29: BGL has no CPU, memory, latency, error code or resource fields
+  memory_cache_pressure: {metric: n_corrected, note: "proxy: corrected memory/cache error count"}
+  response_time_slow_requests: {metric: n_retry_timeout, note: "proxy: timeout and retry message count"}
+  error_spike: {metric: error_rate, note: "share of lines at ERROR/SEVERE/FATAL/FAILURE level"}
+  resource_spread: {metric: n_distinct_nodes, note: "proxy: number of distinct hardware locations logging"}
+  error_code: {metric: event_id, note: "proxy: the mined template id plays the role of the error code"}
+  resource: {metric: node, note: "proxy: the hardware location (rack/midplane/node card) is the resource"}
+  cpu: {metric: null, note: "not present in BGL; nearest proxies are error_rate and n_corrected"}
+masking:                         # applied in Python re over unique contents (lookarounds are not supported by Polars)
+  rules:
+    - {name: node, pattern: 'R\d+-M\d(-[NLS]\w*)?(-[CIL]:J\d+-U\d+)?', repl: '<NODE>'}
+    - {name: hex,  pattern: '0x[0-9a-fA-F]+', repl: '<HEX>'}
+    - {name: ip,   pattern: '\b\d+(\.\d+){3}\b', repl: '<IP>'}
+    - {name: hexword, pattern: '\b[0-9a-fA-F]{8,}\b', repl: '<HEX>'}
+    - {name: num,  pattern: '(?<![A-Za-z])-?\d+(?![A-Za-z])', repl: '<NUM>'}
+drain: {sim_th: 0.45, depth: 5, max_children: 100}
+windows: {primary_s: 300, zoom_s: 60, baseline_windows: 288, baseline_min_periods: 72, top_k_templates: 200}
+split: {train: 0.60, val: 0.15, test: 0.25, purge_minutes: 60}
+onset:
+  gap_minutes: 30
+  scope: global                  # density gate (FR-D1-14): kept global while global onsets/day <= 20 (see reports/onset_gate.md)
+  max_per_day: 20
+detect:
+  z_threshold: 3.5
+  min_scale: {n_lines: 1.0, error_rate: 0.02, n_new_templates: 1.0, n_corrected: 1.0, n_retry_timeout: 1.0}
+  iforest: {n_estimators: 200, seed: 42}
+  weights: {stat: 0.35, iforest: 0.35, novelty: 0.15, seq: 0.15}
+  tail_floor: 0.99
+  novelty_cap: 2
+  seq_top_k: 3
+  persistence: {k: 2, n: 3}      # documentation: active now and in at least 1 of the previous 2 windows
+  min_signals: 2
+  min_report: 0.10
+  severity_cuts: {medium: 0.60, high: 0.80}   # defaults; tuned values are frozen in eval_day1_tuned.json
+eval:
+  lookback_minutes: 60
+  max_fa_per_day: 1.0
+predict: {horizon_minutes: 30, lookback_windows: 12, precision_target_high: 0.50}
+llm:
+  # none | ollama | cerebras. Detection never depends on it. Secrets live in .env (CEREBRAS_API_KEY), never here.
+  # Only masked templates and short evidence snippets are sent (NFR-09). Env vars LLM_PROVIDER / LLM_MODEL override.
+  provider: none
+  model: ""                      # empty = provider default below
+  default_models: {ollama: "qwen2.5:1.5b", cerebras: "gpt-oss-120b"}   # models on this key: gpt-oss-120b, qwen-3.8-27b
+  base_url: http://localhost:11434
+  cerebras_url: https://api.cerebras.ai/v1/chat/completions
+  max_prompt_tokens: 3000
+  timeout_s: 30
+  retries: 2
+  top_templates: 300
+  cache_dir: data/processed/llm_cache

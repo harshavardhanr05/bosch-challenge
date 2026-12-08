@@ -1,0 +1,30 @@
+# docker compose up --build
+#   pipeline: runs Day 1 + Day 2 once (skips finished steps; LLM calls cached in data/processed/llm_cache), then exits
+#   api:      FastAPI on http://localhost:8000/docs
+#   ui:       Streamlit on http://localhost:8501
+# Put BGL.log in ./data first. The LLM key is read from ./.env at run time (optional: without it everything falls back to rules).
+services:
+  pipeline:
+    build: .
+    command: sh -c "python -m logpulse.run day1 && python -m logpulse.day2.run && python -m logpulse.validate_contracts --day2"
+    env_file: [{path: .env, required: false}]
+    volumes: [./data:/app/data, ./reports:/app/reports, ./config/parsers:/app/config/parsers]
+  api:
+    build: .
+    command: python -m uvicorn logpulse.api:app --host 0.0.0.0 --port 8000
+    env_file: [{path: .env, required: false}]
+    volumes: [./data:/app/data, ./reports:/app/reports]
+    ports: ["8000:8000"]
+    depends_on:
+      pipeline: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+  ui:
+    build: .
+    command: python -m streamlit run ui/Home.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+    env_file: [{path: .env, required: false}]
+    volumes: [./data:/app/data, ./reports:/app/reports]
+    ports: ["8501:8501"]
+    depends_on:
+      pipeline: {condition: service_completed_successfully}
